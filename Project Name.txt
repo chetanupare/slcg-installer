@@ -1,0 +1,429 @@
+Project Name
+
+SLCG Software Installer
+
+Tagline:
+
+One Click. All Essential Software.
+
+or
+
+Fast, Secure & Automated Software Installation.
+
+Application Goal
+
+A lightweight Windows desktop application that allows technicians or customers to install multiple trusted applications with a single click.
+
+The application should:
+
+Display categorized software
+Allow users to select desired applications
+Download the latest versions (via Winget or official sources)
+Install silently
+Show real-time progress
+Generate installation logs
+Main Window Layout
++-------------------------------------------------------------------+
+| SLCG Software Installer                                   ─ □ ✕    |
++-------------------------------------------------------------------+
+| Search Software: [__________________________________________] 🔍  |
++-------------------------------------------------------------------+
+
+Categories
+───────────────────────────────────────────────────────────────────
+
+☑ Browsers
+☑ Office
+☑ Utilities
+☑ Multimedia
+☑ Communication
+☑ Development
+☑ Security
+☑ Remote Support
+
+───────────────────────────────────────────────────────────────────
+
+Available Software
+
+☑ Google Chrome
+☑ Microsoft Edge
+☐ Mozilla Firefox
+☑ Adobe Acrobat Reader
+☑ VLC Media Player
+☑ 7-Zip
+☑ Notepad++
+☐ Microsoft Office
+☐ Visual Studio Code
+☐ Git
+☐ Node.js
+☐ Python
+
+───────────────────────────────────────────────────────────────────
+
+Selected Applications : 6
+
+[ Select All ]   [ Clear Selection ]          [ Install Selected ]
+
+───────────────────────────────────────────────────────────────────
+
+Status
+
+✔ Ready to Install
+Installation Screen
+SLCG Software Installer
+
+Installing Selected Applications...
+
+-------------------------------------------------------
+
+Google Chrome
+
+███████████████████████████ 100%
+
+✔ Installed
+
+-------------------------------------------------------
+
+Adobe Acrobat Reader
+
+██████████████░░░░░░░░░░░░ 55%
+
+Downloading...
+
+-------------------------------------------------------
+
+VLC Media Player
+
+Waiting...
+
+-------------------------------------------------------
+
+Overall Progress
+
+██████████████████░░░░░░░░░ 65%
+Installation Complete
+Installation Completed Successfully
+
+------------------------------------
+
+Applications Installed : 8
+
+Skipped : 2
+
+Failed : 0
+
+Time Taken : 06:12
+
+------------------------------------
+
+[ View Log ]
+
+[ Finish ]
+Software Categories
+🌐 Browsers
+Google Chrome
+Microsoft Edge
+Mozilla Firefox
+Brave
+📄 Office
+Microsoft Office
+LibreOffice
+📦 Utilities
+7-Zip
+WinRAR
+Notepad++
+Everything Search
+🎵 Multimedia
+VLC Media Player
+Spotify
+💬 Communication
+WhatsApp Desktop
+Zoom
+Microsoft Teams
+Discord
+🖥 Development
+Visual Studio Code
+Git
+Node.js
+Python
+Docker Desktop
+🛡 Security
+Malwarebytes
+Bitwarden
+🖥 Remote Support
+AnyDesk
+RustDesk
+TeamViewer
+☁ Cloud Storage
+Google Drive
+OneDrive
+Dropbox
+Settings
+General
+
+☑ Skip already installed software
+
+☑ Install latest available version
+
+☑ Automatically close installer windows
+
+☑ Create installation log
+
+☑ Create desktop shortcuts
+
+☑ Restart computer if required
+
+Installation Source
+
+○ Winget
+
+○ Local Installer Folder
+Folder Structure
+SLCG-Software-Installer/
+
+│
+├── Assets/
+│   ├── Icons/
+│   ├── Images/
+│   └── Logo.png
+│
+├── Data/
+│   └── apps.json
+│
+├── Models/
+│   ├── Application.cs
+│   ├── Category.cs
+│   └── InstallationResult.cs
+│
+├── Services/
+│   ├── WingetService.cs
+│   ├── InstallationService.cs
+│   ├── LoggerService.cs
+│   ├── SearchService.cs
+│   └── SettingsService.cs
+│
+├── ViewModels/
+│   ├── MainViewModel.cs
+│   ├── SettingsViewModel.cs
+│   └── AboutViewModel.cs
+│
+├── Views/
+│   ├── MainWindow.xaml
+│   ├── SettingsWindow.xaml
+│   ├── ProgressWindow.xaml
+│   └── AboutWindow.xaml
+│
+├── Logs/
+│
+├── App.xaml
+└── README.md
+Version 1.0 Roadmap
+Core Features
+✔ Clean, classic Windows UI
+✔ Software categorized by type
+✔ Search applications
+✔ Multi-select with checkboxes
+✔ Select All / Clear Selection
+✔ One-click installation
+✔ Sequential installation with progress
+✔ Installation logs
+✔ Skip already installed software
+✔ Light theme
+Version 1.1
+Preset installation profiles (Student, Office, Developer)
+Favorite applications
+Automatic updates for installed apps
+Offline installer support
+Import/export custom software lists
+
+This scope gives you a polished, focused first release that technicians can use immediately while providing a strong foundation for future enhancements.
+
+1. WinGet Source Repositories (Official Data)Microsoft hosts all WinGet package manifests in a public GitHub repository. You can bypass the CLI and query their raw data directly via the GitHub API to find download links.API Approach: Use the GitHub contents API to query the WinGet PKGS Repository.Data Format: YAML files containing the InstallerUrl, Architecture, and InstallerType (Msi, Exe).Example Path: https://github.com2. Chocolatey API (Nuget-based)Chocolatey uses a NuGet V2 feed to distribute Windows applications. You can query their API to get deployment metadata and installation scripts.API Endpoint: Query packages using the Chocolatey Package Feed.How it works: Search via https://chocolatey.org'.Extraction: The response returns an XML feed. Inside, you can parse the deployment script to extract the direct .exe or .msi source URL used during silent installation.
+
+Your approach is on the right track, but I'd recommend slightly changing the architecture for SLCG Software Installer to make it more reliable and easier to maintain.
+
+Recommended Priority
+✅ Option 1: Use WinGet CLI (Best for v1)
+
+Instead of parsing GitHub manifests yourself, simply execute winget commands from your application.
+
+Example:
+
+winget install Google.Chrome --silent --accept-package-agreements --accept-source-agreements
+
+Advantages
+
+Always installs the latest version.
+Microsoft handles installer URLs.
+No need to parse YAML.
+Handles dependencies.
+Handles installer switches.
+Less maintenance.
+Option 2: WinGet GitHub Repository (Best for v2)
+
+If you want more control, use the WinGet manifest repository.
+
+Each application contains:
+
+Publisher
+Version
+Installer URL
+SHA256
+Silent switches
+Architecture
+Installer type
+
+Example:
+
+Google.Chrome
+
+Version:
+137.0.xxx
+
+Installer URL:
+https://dl.google.com/chrome/install/ChromeSetup.exe
+
+Installer Type:
+exe
+
+Silent:
+--silent
+
+Your app can:
+
+Download Manifest
+↓
+
+Read YAML
+
+↓
+
+Get Installer URL
+
+↓
+
+Download EXE
+
+↓
+
+Install Silently
+
+This gives you full control without depending on the winget executable.
+
+Option 3: Chocolatey
+
+Good fallback.
+
+Pros
+
+Huge package library
+Stable
+Community maintained
+
+Cons
+
+Some packages are maintained by the community.
+Install scripts can change.
+Sometimes packages depend on Chocolatey itself.
+
+I wouldn't make Chocolatey the primary source.
+
+Best Architecture
+                SLCG Software Installer
+
+                      UI
+                       │
+        ┌──────────────┼──────────────┐
+        │              │              │
+        ▼              ▼              ▼
+
+   WinGet API     GitHub Manifests   Local Cache
+
+        │              │              │
+
+        └──────Installer Engine──────┘
+
+                 Download
+
+                    │
+
+                 Install
+
+                    │
+
+               Installation Log
+Application Structure
+SLCG Software Installer
+
+├── UI
+│
+├── Package Repository
+│      ├── Winget
+│      ├── GitHub
+│      └── Local JSON
+│
+├── Download Manager
+│
+├── Installer Engine
+│
+├── Package Detector
+│
+├── Logger
+│
+└── Settings
+apps.json
+
+Don't hardcode applications.
+
+[
+  {
+    "id": "chrome",
+    "name": "Google Chrome",
+    "winget": "Google.Chrome",
+    "category": "Browsers",
+    "icon": "chrome.png"
+  },
+  {
+    "id": "vlc",
+    "name": "VLC Media Player",
+    "winget": "VideoLAN.VLC",
+    "category": "Multimedia",
+    "icon": "vlc.png"
+  }
+]
+
+Then your installer only needs:
+
+User clicks Install
+
+↓
+
+Read apps.json
+
+↓
+
+Google.Chrome
+
+↓
+
+winget install Google.Chrome
+
+If you later decide to use the GitHub manifests, you can simply add fields like:
+
+{
+    "id":"chrome",
+    "name":"Google Chrome",
+    "winget":"Google.Chrome",
+    "manifestUrl":"https://raw.githubusercontent.com/microsoft/winget-pkgs/..."
+}
+
+No UI changes required.
+
+My Recommendation for v1
+UI: C# WPF (.NET 8)
+Data: apps.json
+Installation: WinGet CLI
+Progress: Read winget process output
+Logging: install.log
+Search & Categories: Local filtering
+Settings: Skip installed apps, auto-accept agreements
