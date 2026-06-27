@@ -817,60 +817,87 @@ async function getPackageDetails(manager, id) {
 async function getDeviceDriverStatus() {
   return new Promise((resolve) => {
     const psCommand = `
-      $allDevices = Get-PnpDevice -ErrorAction SilentlyContinue | ForEach-Object {
-        [PSCustomObject]@{
-          Name = if ($_.FriendlyName) { $_.FriendlyName } else { $_.InstanceId }
-          Class = if ($_.Class) { $_.Class } else { "Unknown" }
-          Status = $_.Status
-          Present = $_.Present
-          InstanceId = $_.InstanceId
-          Problem = $_.ConfigManagerErrorCode
-          Driver = $_.Driver
+      $errorCodeMap = @{
+        0 = 'OK'; 1 = 'Device not configured'; 2 = 'Device cannot start'
+        3 = 'Device not ready'; 4 = 'Device not present'; 5 = 'Device not valid'
+        6 = 'Device not responding'; 7 = 'Device not valid config'; 8 = 'Device driver missing'
+        9 = 'Device config error'; 10 = 'Device cannot start'; 12 = 'Device disabled'
+        14 = 'Device not configured'; 16 = 'Device not present'; 17 = 'Device not valid'
+        18 = 'Device driver missing'; 19 = 'Device config error'; 20 = 'Device config error'
+        21 = 'Device config error'; 22 = 'Device missing'; 24 = 'Device not configured'
+        28 = 'Driver not installed'; 29 = 'Device not enabled'; 30 = 'Device not found'
+        31 = 'Device not ready'; 32 = 'Device not sharing'; 33 = 'Device not valid'
+        34 = 'Device not enough resources'; 36 = 'Device not enough resources'
+        37 = 'Device not valid'; 38 = 'Device driver error'; 39 = 'Device cannot start'
+        40 = 'Device not found'; 41 = 'Device not valid'; 42 = 'Device not responding'
+        43 = 'Device not ready'; 44 = 'Device not configured'; 45 = 'Device not connected'
+        46 = 'Device not valid config'; 47 = 'Device not configured'; 48 = 'Device not found'
+      }
+
+      $wmiDevices = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue
+      $allDevices = @()
+      foreach ($d in $wmiDevices) {
+        $hwId = if ($d.DeviceID) { $d.DeviceID } else { '' }
+        $problemCode = if ($d.ConfigManagerErrorCode -ne $null) { $d.ConfigManagerErrorCode } else { -1 }
+        $statusText = if ($d.Status) { $d.Status } else { 'Unknown' }
+        $classVal = if ($d.PNPClass) { $d.PNPClass } elseif ($d.ClassGuid) { $d.ClassGuid } else { 'Unknown' }
+        $errCode = $errorCodeMap[[int]$problemCode]
+        if (-not $errCode) { $errCode = "Error $problemCode" }
+
+        $allDevices += [PSCustomObject]@{
+          Name = if ($d.Name) { $d.Name } else { $hwId }
+          HardwareID = $hwId
+          Class = $classVal
+          Status = $statusText
+          ProblemCode = $problemCode
+          ProblemText = $errCode
+          Manufacturer = if ($d.Manufacturer) { $d.Manufacturer } else { '' }
+          Driver = if ($d.Driver) { $d.Driver } else { '' }
+          DriverVersion = ''
         }
       }
 
-      $printers = $allDevices | Where-Object { $_.Class -eq 'PrintQueue' -or $_.Class -eq 'Printers' } | ForEach-Object {
-        [PSCustomObject]@{
-          Name = $_.Name
-          Class = $_.Class
-          Status = $_.Status
-          Problem = $_.Problem
-        }
-      }
+      $problemDevices = $allDevices | Where-Object { $_.ProblemCode -ne 0 -and $_.ProblemCode -ne 45 -and $_.ProblemCode -ne -1 } | Sort-Object ProblemCode
+      $errorDevices = $allDevices | Where-Object { $_.ProblemCode -ne 0 -and $_.ProblemCode -ne 45 -and $_.ProblemCode -ne -1 -and $_.ProblemCode -ne 22 }
+      $healthyDevices = $allDevices | Where-Object { $_.ProblemCode -eq 0 }
+      $offlineDevices = $allDevices | Where-Object { $_.ProblemCode -eq 45 }
 
-      $scanners = $allDevices | Where-Object { $_.Class -eq 'Image' } | ForEach-Object {
-        [PSCustomObject]@{
-          Name = $_.Name
-          Class = $_.Class
-          Status = $_.Status
-          Problem = $_.Problem
-        }
-      }
-
-      $problemDevices = $allDevices | Where-Object { $_.Problem -ne 0 -and $_.Problem -ne 45 } | ForEach-Object {
-        [PSCustomObject]@{
-          Name = $_.Name
-          Class = $_.Class
-          Status = $_.Status
-          Problem = $_.Problem
-        }
-      }
-
-      $classCounts = $allDevices | Group-Object Class | ForEach-Object {
+      $classSummary = $allDevices | Group-Object Class | ForEach-Object {
         [PSCustomObject]@{
           ClassName = $_.Name
           Count = $_.Count
+          ErrorCount = ($_.Group | Where-Object { $_.ProblemCode -ne 0 -and $_.ProblemCode -ne 45 }).Count
         }
       } | Sort-Object Count -Descending
 
       $output = @{
-        TotalDevices = ($allDevices | Measure-Object).Count
-        Printers = $printers
-        Scanners = $scanners
+        TotalDevices = $allDevices.Count
+        HealthyDevices = $healthyDevices.Count
         ProblemDevices = $problemDevices
-        ClassSummary = $classCounts
-        AllDevices = $allDevices | Select-Object -First 200
+        ErrorDevices = $errorDevices
+        OfflineDevices = $offlineDevices.Count
+        ClassSummary = $classSummary
+        AllDevices = $allDevices | Sort-Object Class, Name
+        DriverStoreCount = 0
+        InstalledDrivers = @()
       }
+
+      try {
+        $drivers = Get-WindowsDriver -Online -ErrorAction SilentlyContinue | Select-Object -First 500
+        if ($drivers) {
+          $output.DriverStoreCount = ($drivers | Measure-Object).Count
+          $output.InstalledDrivers = $drivers | ForEach-Object {
+            [PSCustomObject]@{
+              OriginalFileName = $_.OriginalFileName
+              ClassName = $_.ClassName
+              ProviderName = $_.ProviderName
+              Date = $_.Date
+              Version = $_.Version
+              ClassName = $_.ClassName
+            }
+          } | Select-Object -First 100
+        }
+      } catch {}
 
       $output | ConvertTo-Json -Compress -Depth 4
     `;
@@ -887,17 +914,20 @@ async function getDeviceDriverStatus() {
           };
           resolve({
             TotalDevices: raw.TotalDevices || 0,
-            Printers: normalize(raw.Printers),
-            Scanners: normalize(raw.Scanners),
+            HealthyDevices: raw.HealthyDevices || 0,
             ProblemDevices: normalize(raw.ProblemDevices),
+            ErrorDevices: normalize(raw.ErrorDevices),
+            OfflineDevices: raw.OfflineDevices || 0,
             ClassSummary: normalize(raw.ClassSummary),
-            AllDevices: normalize(raw.AllDevices)
+            AllDevices: normalize(raw.AllDevices),
+            DriverStoreCount: raw.DriverStoreCount || 0,
+            InstalledDrivers: normalize(raw.InstalledDrivers)
           });
         } else {
-          resolve({ TotalDevices: 0, Printers: [], Scanners: [], ProblemDevices: [], ClassSummary: [], AllDevices: [] });
+          resolve({ TotalDevices: 0, HealthyDevices: 0, ProblemDevices: [], ErrorDevices: [], OfflineDevices: 0, ClassSummary: [], AllDevices: [], DriverStoreCount: 0, InstalledDrivers: [] });
         }
       } catch (e) {
-        resolve({ TotalDevices: 0, Printers: [], Scanners: [], ProblemDevices: [], ClassSummary: [], AllDevices: [] });
+        resolve({ TotalDevices: 0, HealthyDevices: 0, ProblemDevices: [], ErrorDevices: [], OfflineDevices: 0, ClassSummary: [], AllDevices: [], DriverStoreCount: 0, InstalledDrivers: [] });
       }
     });
 

@@ -1425,8 +1425,8 @@ export default function App() {
                 <div className="settings-card" style={{ marginTop: '16px' }}>
                   <div className="settings-card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                     <span>
-                      <i className="fa-solid fa-print" style={{ marginRight: '8px', color: 'var(--primary)' }}></i>
-                      Device & Driver Status
+                      <i className="fa-solid fa-microchip" style={{ marginRight: '8px', color: 'var(--primary)' }}></i>
+                      Device & Driver Diagnostics
                     </span>
                     <button 
                       className="btn btn-secondary" 
@@ -1441,90 +1441,100 @@ export default function App() {
                   {isScanningDevices && (
                     <div style={{ textAlign: 'center', padding: '20px' }}>
                       <div className="pulse-spinner" style={{ margin: '0 auto 12px auto', width: '20px', height: '20px' }}></div>
-                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Querying hardware PNP & printer stores...</span>
+                      <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Enumerating all hardware devices via WMI...</span>
                     </div>
                   )}
 
                   {!isScanningDevices && !deviceData && (
                     <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                      Click "Scan Hardware" to audit connected printers, scanners, and system drivers.
+                      Click "Scan Hardware" to detect all devices, missing drivers, and hardware status.
                     </div>
                   )}
 
                   {!isScanningDevices && deviceData && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', overflowY: 'auto', maxHeight: '300px' }}>
-                      {/* Printers */}
-                      <div>
-                        <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--primary)', fontWeight: '700', marginBottom: '6px' }}>
-                          Printers ({deviceData.Printers?.length || 0})
-                        </div>
-                        {(!deviceData.Printers || deviceData.Printers.length === 0) ? (
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', paddingLeft: '4px' }}>No printers installed.</div>
-                        ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            {deviceData.Printers.map((p, idx) => (
-                              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(255,255,255,0.01)', padding: '6px 10px', borderRadius: '4px', border: '1px solid var(--border-color)', fontSize: '0.8rem' }}>
-                                <span>{p.Name}</span>
-                                <span style={{ color: 'var(--text-muted)', fontSize: '0.7rem' }}>{p.Type} ({p.PortName})</span>
-                              </div>
-                            ))}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                      {/* Summary Dashboard */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+                        {[
+                          { label: 'Total Devices', value: deviceData.TotalDevices, color: 'var(--primary)', icon: 'fa-solid fa-desktop' },
+                          { label: 'Healthy', value: deviceData.HealthyDevices, color: 'var(--success)', icon: 'fa-solid fa-circle-check' },
+                          { label: 'Problems', value: deviceData.ErrorDevices?.length || 0, color: 'var(--danger)', icon: 'fa-solid fa-triangle-exclamation' },
+                          { label: 'Offline', value: deviceData.OfflineDevices || 0, color: 'var(--text-muted)', icon: 'fa-solid fa-power-off' }
+                        ].map((s, i) => (
+                          <div key={i} style={{ textAlign: 'center', background: 'rgba(255,255,255,0.02)', padding: '10px 8px', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
+                            <i className={s.icon} style={{ fontSize: '1rem', color: s.color, marginBottom: '4px', display: 'block' }}></i>
+                            <div style={{ fontSize: '1.1rem', fontWeight: '700', color: s.color }}>{s.value}</div>
+                            <div style={{ fontSize: '0.6rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{s.label}</div>
                           </div>
-                        )}
+                        ))}
                       </div>
 
-                      {/* Scanners */}
-                      <div style={{ marginTop: '4px' }}>
-                        <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--info)', fontWeight: '700', marginBottom: '6px' }}>
-                          Scanners & Imaging ({deviceData.Scanners?.length || 0})
+                      {/* Driver Store */}
+                      {deviceData.DriverStoreCount > 0 && (
+                        <div style={{ background: 'rgba(255,255,255,0.02)', padding: '8px 12px', borderRadius: '6px', border: '1px solid var(--border-color)', fontSize: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span><i className="fa-solid fa-database" style={{ marginRight: '6px', color: 'var(--info)' }}></i>Driver Store</span>
+                          <span style={{ color: 'var(--text-muted)' }}>{deviceData.DriverStoreCount} packages installed</span>
                         </div>
-                        {(!deviceData.Scanners || deviceData.Scanners.length === 0) ? (
-                          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', paddingLeft: '4px' }}>No scanners found.</div>
-                        ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            {deviceData.Scanners.map((s, idx) => (
-                              <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', background: 'rgba(255,255,255,0.01)', padding: '6px 10px', borderRadius: '4px', border: '1px solid var(--border-color)', fontSize: '0.8rem' }}>
-                                <span>{s.Name}</span>
-                                <span style={{ color: s.Present ? 'var(--success)' : 'var(--text-muted)', fontSize: '0.7rem' }}>{s.Status}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      )}
 
-                      {/* Problem Drivers */}
-                      <div style={{ marginTop: '4px' }}>
-                        <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--danger)', fontWeight: '700', marginBottom: '6px' }}>
-                          Driver Warnings ({deviceData.ProblemDevices?.length || 0})
-                        </div>
-                        {(!deviceData.ProblemDevices || deviceData.ProblemDevices.length === 0) ? (
-                          <div style={{ fontSize: '0.8rem', color: 'var(--success)', paddingLeft: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <i className="fa-solid fa-circle-check"></i>
-                            All drivers functioning correctly.
+                      {/* Class Summary */}
+                      {deviceData.ClassSummary?.length > 0 && (
+                        <div>
+                          <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--primary)', fontWeight: '700', marginBottom: '6px' }}>
+                            Device Classes
                           </div>
-                        ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                            {deviceData.ProblemDevices.map((d, idx) => (
-                              <div key={idx} style={{ display: 'flex', flexDirection: 'column', background: 'rgba(239,68,68,0.03)', padding: '8px 12px', borderRadius: '6px', border: '1px solid rgba(239,68,68,0.15)', fontSize: '0.8rem', gap: '4px' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                  <span style={{ fontWeight: '600', color: '#ef4444' }}>{d.Name}</span>
-                                  <span className="status-pill status-failed" style={{ position: 'static', padding: '1px 6px', fontSize: '0.65rem' }}>{d.Status}</span>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', maxHeight: '120px', overflowY: 'auto' }}>
+                            {deviceData.ClassSummary.map((cls, i) => (
+                              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 8px', borderRadius: '4px', background: 'rgba(255,255,255,0.01)', border: '1px solid var(--border-color)', fontSize: '0.75rem' }}>
+                                <span style={{ fontWeight: '500' }}>{cls.ClassName}</span>
+                                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                                  {cls.ErrorCount > 0 && (
+                                    <span style={{ color: 'var(--danger)', fontSize: '0.65rem', fontWeight: '600' }}>{cls.ErrorCount} issues</span>
+                                  )}
+                                  <span style={{ color: 'var(--text-muted)' }}>{cls.Count}</span>
                                 </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px' }}>
-                                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Class: {d.Class || 'Unknown'} (Problem Code: {d.Problem !== null && d.Problem !== undefined && d.Problem !== '' ? d.Problem : 'N/A'})</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Problem/Error Devices */}
+                      {deviceData.ErrorDevices?.length > 0 && (
+                        <div>
+                          <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '1px', color: 'var(--danger)', fontWeight: '700', marginBottom: '6px' }}>
+                            <i className="fa-solid fa-triangle-exclamation" style={{ marginRight: '4px' }}></i>
+                            Problem Devices ({deviceData.ErrorDevices.length})
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '180px', overflowY: 'auto' }}>
+                            {deviceData.ErrorDevices.map((d, idx) => (
+                              <div key={idx} style={{ display: 'flex', flexDirection: 'column', background: 'rgba(239,68,68,0.03)', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(239,68,68,0.15)', fontSize: '0.75rem', gap: '3px' }}>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                  <span style={{ fontWeight: '600', color: '#ef4444', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.Name}</span>
+                                  <span style={{ padding: '1px 6px', fontSize: '0.6rem', borderRadius: '3px', background: 'rgba(239,68,68,0.15)', color: '#ef4444', fontWeight: '600', flexShrink: 0 }}>{d.ProblemText}</span>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--text-muted)', fontSize: '0.65rem' }}>
+                                  <span>{d.Class} &middot; {d.HardwareID?.substring(0, 40)}</span>
                                   <button 
-                                    className="btn btn-primary" 
                                     onClick={() => handleInstallDriver(d.Name)}
                                     disabled={isCareRunning}
-                                    style={{ padding: '3px 8px', fontSize: '0.65rem', background: 'var(--primary-grad)', border: 'none', borderRadius: '4px', cursor: 'pointer', color: '#fff', fontWeight: '600' }}
+                                    style={{ padding: '2px 6px', fontSize: '0.6rem', background: 'var(--primary-grad)', border: 'none', borderRadius: '3px', cursor: 'pointer', color: '#fff', fontWeight: '600', flexShrink: 0 }}
                                   >
-                                    Install Driver
+                                    Search Driver
                                   </button>
                                 </div>
                               </div>
                             ))}
                           </div>
-                        )}
-                      </div>
+                        </div>
+                      )}
+
+                      {deviceData.ErrorDevices?.length === 0 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', background: 'rgba(34,197,94,0.05)', borderRadius: '6px', border: '1px solid rgba(34,197,94,0.15)', fontSize: '0.8rem', color: 'var(--success)' }}>
+                          <i className="fa-solid fa-circle-check"></i>
+                          All drivers functioning correctly. No issues detected.
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
